@@ -194,3 +194,15 @@
           (funcall app (generate-env "/"))
         (declare (ignore status body))
         (ok (ppcre:scan "^_myapp_cookie=" (getf headers :set-cookie)))))))
+
+(deftest expired-session-cookie
+  (dolist (state-args '(() (:expires 3600)))
+    (let* ((app (builder
+                 (:session
+                  :state (apply #'lack/session/state/cookie:make-cookie-state state-args))
+                 (lambda (env)
+                   (setf (getf (getf env :lack.session.options) :expire) t)
+                   '(200 (:content-type "text/plain") ("ok")))))
+           (cookie (response-cookie (second (funcall app (generate-env "/"))))))
+      (ok (< (cookie:cookie-expires cookie) (- (get-universal-time) 3600))
+          (format nil "The cookie's date is long past, with ~S" state-args)))))
