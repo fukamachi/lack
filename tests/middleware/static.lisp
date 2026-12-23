@@ -204,3 +204,21 @@
         (ok (eql (first (request "/data/")) 200)))
       (testing "a file is served"
         (ok (eql (first (request "/data/file.txt")) 200))))))
+
+(deftest static-middleware-if-modified-since
+  (let ((app
+          (builder
+           (:static :path "/public/"
+            :root (asdf:system-relative-pathname :lack #P"data/"))
+           (lambda (env)
+             (declare (ignore env))
+             '(200 (:content-type "text/plain") ("ok"))))))
+    (flet ((status (date)
+             (let ((env (generate-env "/public/jellyfish.jpg")))
+               (setf (gethash "if-modified-since" (getf env :headers)) date)
+               (first (funcall app env)))))
+      (ok (eql (status "Fri, 01 Jan 2055 00:00:00 GMT") 304))
+      (ok (eql (status "Tue, 01 Jan 1980 00:00:00 GMT") 200))
+      (dolist (date '("" "yesterday" "Tue, 99 Foo 2026 99:99:99 GMT"))
+        (ok (eql (status date) 200)
+            (format nil "~S is ignored" date))))))
