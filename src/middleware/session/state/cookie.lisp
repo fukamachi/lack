@@ -34,7 +34,8 @@
                 (request-cookies req) :test #'string=))))
 
 (defmethod expire-state ((state cookie-state) sid res options)
-  (setf (getf options :expires) 0)
+  ;; A day ago, so that a browser whose clock is behind the server's drops the cookie too.
+  (setf (getf options :expires) (- (* 60 60 24)))
   (finalize-state state sid res options))
 
 (defmethod finalize-state ((state cookie-state) sid (res function) options)
