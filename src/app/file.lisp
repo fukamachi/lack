@@ -120,9 +120,11 @@
                             "application/octet-stream"))
           (file-modified-at (or (file-write-date file)
                                 (get-universal-time)))
-          (if-modified-since (gethash "if-modified-since" (getf env :headers))))
+          ;; NIL when the client sent no date, or something that isn't one.
+          (if-modified-since (let ((date (gethash "if-modified-since" (getf env :headers))))
+                               (and date (ignore-errors (parse-date date))))))
       (when (and if-modified-since
-                 (<= file-modified-at (parse-date if-modified-since)))
+                 (<= file-modified-at if-modified-since))
         (return-from serve-path
                      '(304 () ())))
       (when (starts-with-subseq "text" content-type)
